@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transaction Pipeline — Test UI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 { font-size: 1.4rem; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .subtitle { font-size: 0.85rem; color: #64748b; margin-bottom: 28px; }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 16px;
+    }
+
+    label { display: block; font-size: 0.82rem; color: #94a3b8; margin-bottom: 6px; }
+
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, input[type="file"]:focus { border-color: #4f46e5; }
+
+    button {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 20px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: background 0.15s;
+    }
+    button:hover { background: #4338ca; }
+    button:disabled { background: #2d3148; color: #64748b; cursor: not-allowed; }
+
+    .response {
+      margin-top: 14px;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #a5f3fc;
+      max-height: 400px;
+      overflow-y: auto;
+      display: none;
+    }
+    .response.visible { display: block; }
+
+    .status-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-pending   { background: #1e293b; color: #94a3b8; }
+    .badge-processing { background: #1e3a5f; color: #60a5fa; }
+    .badge-completed { background: #14532d; color: #4ade80; }
+    .badge-failed    { background: #450a0a; color: #f87171; }
+
+    .row { display: flex; gap: 12px; }
+    .row input { flex: 1; }
+
+    .tag { font-size: 0.75rem; background: #1e293b; color: #94a3b8; padding: 2px 8px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 10px; }
+    th { text-align: left; color: #64748b; font-weight: 500; border-bottom: 1px solid #2d3148; padding: 6px 8px; }
+    td { padding: 6px 8px; border-bottom: 1px solid #1a1f2e; color: #cbd5e1; vertical-align: top; }
+    tr:hover td { background: #1e2130; }
+
+    .anomaly-row td { color: #fca5a5; }
+    .msg { font-size: 0.82rem; color: #64748b; margin-top: 8px; }
+    .error-msg { color: #f87171; font-size: 0.82rem; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<h1>Transaction Pipeline — Test UI</h1>
+<p class="subtitle">Backend API testing interface. Upload CSV → poll status → view results.</p>
+
+<!-- ── Section 1: Upload ──────────────────────────────────── -->
+<div class="card">
+  <h2>1 · Upload CSV</h2>
+  <label for="csvFile">Select .csv file (max 5MB)</label>
+  <input type="file" id="csvFile" accept=".csv" />
+  <button id="uploadBtn" onclick="uploadFile()">Upload & Start Job</button>
+  <div class="response" id="uploadResponse"></div>
+</div>
+
+<!-- ── Section 2: Poll Status ─────────────────────────────── -->
+<div class="card">
+  <h2>2 · Poll Job Status</h2>
+  <div class="row">
+    <div style="flex:1">
+      <label for="statusJobId">Job ID</label>
+      <input type="text" id="statusJobId" placeholder="Paste job_id here..." />
+    </div>
+  </div>
+  <button id="pollBtn" onclick="pollStatus()">Check Status</button>
+  <button id="autoPollBtn" onclick="toggleAutoPoll()" style="background:#1e2130;color:#94a3b8;border:1px solid #2d3148;margin-left:8px;">Auto-Poll every 3s</button>
+  <div class="response" id="statusResponse"></div>
+</div>
+
+<!-- ── Section 3: Results ─────────────────────────────────── -->
+<div class="card">
+  <h2>3 · Fetch Results</h2>
+  <div class="row">
+    <div style="flex:1">
+      <label for="resultsJobId">Job ID</label>
+      <input type="text" id="resultsJobId" placeholder="Paste job_id here..." />
+    </div>
+  </div>
+  <button onclick="fetchResults()">Fetch Results</button>
+  <div id="resultsPanel"></div>
+</div>
+
+<!-- ── Section 4: List Jobs ───────────────────────────────── -->
+<div class="card">
+  <h2>4 · List All Jobs</h2>
+  <div class="row">
+    <div>
+      <label for="statusFilter">Filter by status (optional)</label>
+      <input type="text" id="statusFilter" placeholder="pending / processing / completed / failed" style="width:260px" />
+    </div>
+  </div>
+  <button onclick="listJobs()">List Jobs</button>
+  <div id="jobsTable"></div>
+</div>
+
+<script>
+  const API = window.location.protocol + '//' + window.location.hostname + ':8000';
+  let autoPollTimer = null;
+
+  function show(elId, text, isError = false) {
+    const el = document.getElementById(elId);
+    el.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+    el.className = 'response visible';
+    if (isError) el.style.color = '#f87171'; else el.style.color = '#a5f3fc';
+  }
+
+  // ── Upload ──────────────────────────────────────────────────
+  async function uploadFile() {
+    const fileInput = document.getElementById('csvFile');
+    if (!fileInput.files.length) { alert('Please select a CSV file.'); return; }
+
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+
+    try {
+      const form = new FormData();
+      form.append('file', fileInput.files[0]);
+      const resp = await fetch(`${API}/jobs/upload`, { method: 'POST', body: form });
+      const data = await resp.json();
+
+      if (!resp.ok) { show('uploadResponse', data, true); return; }
+
+      show('uploadResponse', data);
+      document.getElementById('statusJobId').value = data.job_id;
+      document.getElementById('resultsJobId').value = data.job_id;
+    } catch (e) {
+      show('uploadResponse', `Network error: ${e.message}`, true);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Upload & Start Job';
+    }
+  }
+
+  // ── Poll Status ─────────────────────────────────────────────
+  async function pollStatus() {
+    const jobId = document.getElementById('statusJobId').value.trim();
+    if (!jobId) { alert('Enter a Job ID.'); return; }
+    try {
+      const resp = await fetch(`${API}/jobs/${jobId}/status`);
+      const data = await resp.json();
+      show('statusResponse', data, !resp.ok);
+      return data;
+    } catch (e) {
+      show('statusResponse', `Network error: ${e.message}`, true);
+    }
+  }
+
+  function toggleAutoPoll() {
+    const btn = document.getElementById('autoPollBtn');
+    if (autoPollTimer) {
+      clearInterval(autoPollTimer);
+      autoPollTimer = null;
+      btn.textContent = 'Auto-Poll every 3s';
+      btn.style.color = '#94a3b8';
+    } else {
+      btn.textContent = 'Stop Auto-Poll';
+      btn.style.color = '#4ade80';
+      autoPollTimer = setInterval(async () => {
+        const data = await pollStatus();
+        if (data && (data.status === 'completed' || data.status === 'failed')) {
+          clearInterval(autoPollTimer); autoPollTimer = null;
+          btn.textContent = 'Auto-Poll every 3s'; btn.style.color = '#94a3b8';
+        }
+      }, 3000);
+    }
+  }
+
+  // ── Fetch Results ───────────────────────────────────────────
+  async function fetchResults() {
+    const jobId = document.getElementById('resultsJobId').value.trim();
+    if (!jobId) { alert('Enter a Job ID.'); return; }
+
+    try {
+      const resp = await fetch(`${API}/jobs/${jobId}/results`);
+      const data = await resp.json();
+      const panel = document.getElementById('resultsPanel');
+
+      if (!resp.ok) {
+        panel.innerHTML = `<p class="error-msg">${data.error?.message || 'Error fetching results.'}</p>`;
+        return;
+      }
+
+      // Narrative summary
+      let html = '';
+      if (data.narrative_summary) {
+        const s = data.narrative_summary;
+        html += `<div style="margin-top:16px;padding:12px;background:#0f172a;border-radius:6px;border-left:3px solid #4f46e5">
+          <p style="font-size:0.85rem;color:#94a3b8;margin-bottom:4px">
+            <strong style="color:#e2e8f0">Narrative</strong> &nbsp;
+            <span class="tag">${s.risk_level || 'n/a'} risk</span>
+            &nbsp;<span class="tag">${s.anomaly_count} anomalies</span>
+            &nbsp;<span class="tag">INR ₹${(s.total_spend_inr||0).toFixed(2)}</span>
+            &nbsp;<span class="tag">USD $${(s.total_spend_usd||0).toFixed(2)}</span>
+          </p>
+          <p style="font-size:0.85rem;color:#cbd5e1;margin-top:6px">${s.narrative || '<em>LLM narrative not available.</em>'}</p>
+        </div>`;
+      }
+
+      // Category breakdown
+      if (data.category_breakdown) {
+        html += `<div style="margin-top:14px">
+          <p style="font-size:0.82rem;color:#64748b;margin-bottom:8px">Category Breakdown</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">`;
+        for (const [cat, count] of Object.entries(data.category_breakdown)) {
+          html += `<span class="tag">${cat}: ${count}</span>`;
+        }
+        html += '</div></div>';
+      }
+
+      // Anomalies table
+      if (data.anomalies && data.anomalies.length > 0) {
+        html += `<div style="margin-top:14px"><p style="font-size:0.82rem;color:#f87171;margin-bottom:8px">⚠ Anomalies (${data.anomalies.length})</p>
+          <table><tr><th>Txn ID</th><th>Date</th><th>Merchant</th><th>Amount</th><th>Currency</th><th>Reason</th></tr>`;
+        for (const a of data.anomalies) {
+          html += `<tr class="anomaly-row"><td>${a.txn_id||'-'}</td><td>${a.date||'-'}</td><td>${a.merchant}</td>
+            <td>${a.amount||'-'}</td><td>${a.currency||'-'}</td><td>${a.anomaly_reason||'-'}</td></tr>`;
+        }
+        html += '</table></div>';
+      }
+
+      // Transactions table
+      html += `<div style="margin-top:14px"><p style="font-size:0.82rem;color:#64748b;margin-bottom:8px">All Transactions (${data.transactions.length})</p>
+        <div style="overflow-x:auto"><table>
+          <tr><th>Txn ID</th><th>Date</th><th>Merchant</th><th>Amount</th><th>Cur</th><th>Status</th><th>Category</th><th>LLM Cat</th><th>Anomaly</th></tr>`;
+      for (const t of data.transactions) {
+        html += `<tr class="${t.is_anomaly ? 'anomaly-row' : ''}">
+          <td>${t.txn_id||'-'}</td><td>${t.date||'-'}</td><td>${t.merchant}</td>
+          <td>${t.amount||'-'}</td><td>${t.currency||'-'}</td><td>${t.status||'-'}</td>
+          <td>${t.category}</td><td>${t.llm_category||'-'}</td>
+          <td>${t.is_anomaly ? '⚠' : ''}</td></tr>`;
+      }
+      html += '</table></div></div>';
+
+      panel.innerHTML = html;
+    } catch (e) {
+      document.getElementById('resultsPanel').innerHTML = `<p class="error-msg">Network error: ${e.message}</p>`;
+    }
+  }
+
+  // ── List Jobs ───────────────────────────────────────────────
+  async function listJobs() {
+    const status = document.getElementById('statusFilter').value.trim();
+    const url = status ? `${API}/jobs?status=${status}` : `${API}/jobs`;
+    try {
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const container = document.getElementById('jobsTable');
+
+      if (!resp.ok) { container.innerHTML = `<p class="error-msg">${data.error?.message}</p>`; return; }
+
+      if (!data.jobs.length) { container.innerHTML = '<p class="msg">No jobs found.</p>'; return; }
+
+      let html = '<table style="margin-top:12px"><tr><th>Job ID</th><th>Filename</th><th>Status</th><th>Rows</th><th>Created</th><th>Actions</th></tr>';
+      for (const j of data.jobs) {
+        const badgeClass = `badge-${j.status}`;
+        html += `<tr>
+          <td style="font-family:monospace;font-size:0.75rem">${j.job_id}</td>
+          <td>${j.filename}</td>
+          <td><span class="status-badge ${badgeClass}">${j.status}</span></td>
+          <td>${j.row_count_raw ?? '-'}</td>
+          <td>${new Date(j.created_at).toLocaleString()}</td>
+          <td>
+            <button style="padding:4px 10px;font-size:0.75rem;margin-top:0"
+              onclick="document.getElementById('statusJobId').value='${j.job_id}';document.getElementById('resultsJobId').value='${j.job_id}';pollStatus()">
+              Select
+            </button>
+          </td>
+        </tr>`;
+      }
+      html += '</table>';
+      container.innerHTML = html;
+    } catch (e) {
+      document.getElementById('jobsTable').innerHTML = `<p class="error-msg">Network error: ${e.message}</p>`;
+    }
+  }
+</script>
+</body>
+</html>

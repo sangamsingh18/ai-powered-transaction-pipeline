@@ -1,0 +1,22 @@
+txn_id,date,merchant,amount,currency,status,category,account_id,notes
+T001,2024-03-15,Swiggy,$250.00,INR,success,,ACC001,Lunch order
+T002,2024-03-16,Amazon,$1200.00,USD,success,Shopping,ACC001,Laptop accessories
+T003,2024-03-17,Ola,$150.00,USD,success,,ACC001,Cab to airport
+T004,2024-03-18,Zomato,₹180.00,INR,failed,,ACC002,Dinner cancelled
+T005,2024-03-19,IRCTC,5000.00,INR,success,Travel,ACC002,Train ticket Mumbai
+T006,15/03/2024,Netflix,$499,INR,SUCCESS,,ACC001,Monthly subscription
+T007,2024-03-20,Swiggy,$250.00,INR,success,,ACC001,Duplicate lunch
+T001,2024-03-15,Swiggy,$250.00,INR,success,,ACC001,Duplicate of T001
+T008,2024-03-21,Flipkart,999.00,INR,success,,ACC002,Phone case
+T009,2024-03-22,PhonePe,50000.00,USD,success,,ACC002,Large transfer with USD at domestic app
+T010,2024-03-23,BigBasket,₹2200,INR,success,,ACC001,Weekly groceries
+T011,garbage-date,Amazon,800.00,USD,success,Shopping,ACC001,Book order with bad date
+T012,2024-03-24,Uber,$320.00,USD,success,,ACC002,Airport pickup
+T013,2024-03-25,MakeMyTrip,45000.00,INR,success,Travel,ACC001,Flight to Delhi
+T014,2024-03-26,Myntra,USD,INR,success,,ACC002,Clothes — bad amount
+T015,2024-03-27,Paytm,$199.00,USD,success,,ACC001,Recharge via USD at domestic app
+T016,2024-03-28,Starbucks,650.00,INR,success,,ACC001,Coffee
+T017,2024-03-29,Apple,$99.00,USD,success,,ACC001,iCloud subscription
+T018,2024-03-30,IRCTC,125000.00,INR,success,Travel,ACC002,Statistical outlier — very high
+T019,2024-03-31,Zomato,210.00,INR,success,,ACC002,Dinner
+T020,2024-04-01,Swiggy,185.00,INR,success,,ACC001,Breakfast
